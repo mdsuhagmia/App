@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Jamalpur News 24</string>
+    <string name="portal_title_bn">জামালপুর নিউজ ২৪</string>
+    <string name="portal_tagline_bn">জামালপুর জেলার বিশ্বস্ত ও দ্রুততম স্থানীয় সংবাদ মাধ্যম</string>
+    <string name="sign_in_google_bn">গুগল দিয়ে সাইন ইন করুন</string>
+    <string name="nav_home_bn">প্রচ্ছদ</string>
+    <string name="nav_upazila_bn">উপজেলা</string>
+    <string name="nav_category_bn">বিভাগ</string>
+    <string name="nav_bookmark_bn">সংরক্ষিত</string>
+    <string name="nav_reporter_bn">রিপোর্টার</string>
+    <string name="nav_admin_bn">অ্যাডমিন</string>
+</resources>

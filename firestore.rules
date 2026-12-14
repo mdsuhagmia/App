@@ -1,0 +1,347 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'mdshohagmia53200@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedReporter() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/reporters/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/reporters/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.role in ['reader', 'reporter', 'admin'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.articleId is string && data.articleId.size() >= 1 && data.articleId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+             data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 60 &&
+             data.upazilaId is string && data.upazilaId.size() >= 1 && data.upazilaId.size() <= 60 &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 250000)) &&
+             (!('publishedLabel' in data) || (data.publishedLabel is string && data.publishedLabel.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReporter(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30 &&
+             data.upazilaId is string && data.upazilaId.size() >= 1 && data.upazilaId.size() <= 60 &&
+             data.bio is string && data.bio.size() <= 500 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 250000)) &&
+             data.status in ['pending', 'approved', 'suspended'] &&
+             data.articleCount is int && data.articleCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidArticle(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 100 &&
+             data.source is string && data.source.size() >= 2 && data.source.size() <= 100 &&
+             data.title is string && data.title.size() >= 5 && data.title.size() <= 250 &&
+             data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 600 &&
+             data.content is string && data.content.size() >= 15 && data.content.size() <= 25000 &&
+             data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 60 &&
+             data.upazilaId is string && data.upazilaId.size() >= 1 && data.upazilaId.size() <= 60 &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 250000)) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+             data.status in ['pending', 'published', 'unpublished', 'rejected'] &&
+             data.breaking is bool &&
+             data.featured is bool &&
+             data.sample is bool &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 400)) &&
+             (!('publishedAt' in data) || (data.publishedAt is timestamp && data.publishedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 80 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUpazila(data) {
+      return data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 80 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin() || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'reader' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().email == existing().email &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // User-scoped Bookmarks subcollection
+      match /bookmarks/{articleId} {
+        allow get: if isSignedIn() && isValidId(articleId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(articleId) &&
+                         request.auth.uid == userId &&
+                         incoming().articleId == articleId &&
+                         incoming().keys().hasAll(['articleId', 'title', 'categoryId', 'upazilaId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['articleId', 'title', 'categoryId', 'upazilaId', 'imageUrl', 'publishedLabel', 'createdAt']) &&
+                         isValidBookmark(incoming());
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(articleId) && request.auth.uid == userId;
+      }
+    }
+
+    // 2. Trusted Admins Collection
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().userId == adminUid &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'createdAt']) &&
+                       isValidAdminRecord(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 3. Reporters Collection (PII isolated to owner & admin)
+    match /reporters/{reporterId} {
+      allow get: if isSignedIn() && isValidId(reporterId) && (request.auth.uid == reporterId || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin() || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reporterId) &&
+                       request.auth.uid == reporterId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().articleCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'name', 'email', 'phone', 'upazilaId', 'bio', 'status', 'articleCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'email', 'phone', 'upazilaId', 'bio', 'photoUrl', 'status', 'articleCount', 'createdAt', 'updatedAt']) &&
+                       isValidReporter(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reporterId) &&
+                       isValidReporter(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'upazilaId', 'bio', 'photoUrl', 'status', 'articleCount', 'updatedAt'])
+                         ) ||
+                         (
+                           request.auth.uid == reporterId &&
+                           incoming().status == existing().status &&
+                           incoming().articleCount == existing().articleCount &&
+                           incoming().email == existing().email &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'upazilaId', 'bio', 'photoUrl', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(reporterId);
+    }
+
+    // 4. Articles Collection
+    match /articles/{articleId} {
+      allow get: if isSignedIn() && isValidId(articleId) && (
+        existing().status == 'published' ||
+        existing().authorId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().status == 'published' ||
+        existing().authorId == request.auth.uid ||
+        isBootstrappedAdmin() ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(articleId) &&
+                       incoming().keys().hasAll([
+                         'authorId', 'reporterName', 'source', 'title', 'summary', 'content',
+                         'categoryId', 'upazilaId', 'status', 'breaking', 'featured',
+                         'sample', 'viewsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'reporterName', 'source', 'title', 'summary', 'content',
+                         'categoryId', 'upazilaId', 'imageUrl', 'videoUrl', 'status',
+                         'breaking', 'featured', 'sample', 'viewsCount', 'reviewNote',
+                         'publishedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidArticle(incoming()) && (
+                         isAdmin() ||
+                         (
+                           isApprovedReporter() &&
+                           incoming().authorId == request.auth.uid &&
+                           incoming().status == 'pending' &&
+                           incoming().breaking == false &&
+                           incoming().featured == false &&
+                           incoming().sample == false &&
+                           incoming().viewsCount == 0 &&
+                           !('reviewNote' in incoming()) &&
+                           !('publishedAt' in incoming())
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(articleId) &&
+                       isValidArticle(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'reporterName', 'source', 'title', 'summary', 'content',
+                             'categoryId', 'upazilaId', 'imageUrl', 'videoUrl', 'status',
+                             'breaking', 'featured', 'sample', 'viewsCount', 'reviewNote',
+                             'publishedAt', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().authorId == request.auth.uid &&
+                           (existing().status == 'pending' || existing().status == 'rejected') &&
+                           incoming().status == 'pending' &&
+                           incoming().breaking == existing().breaking &&
+                           incoming().featured == existing().featured &&
+                           incoming().sample == existing().sample &&
+                           incoming().viewsCount == existing().viewsCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'reporterName', 'source', 'title', 'summary', 'content',
+                             'categoryId', 'upazilaId', 'imageUrl', 'videoUrl', 'status', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().status == 'published' &&
+                           incoming().status == 'published' &&
+                           incoming().viewsCount == existing().viewsCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(articleId) && (
+        isAdmin() ||
+        (existing().authorId == request.auth.uid && existing().status != 'published')
+      );
+    }
+
+    // 5. Categories Collection (Admin managed; active categories readable by signed-in users)
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isBootstrappedAdmin() || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(categoryId) &&
+                       incoming().keys().hasAll(['nameBn', 'slug', 'orderIndex', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['nameBn', 'slug', 'orderIndex', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidCategory(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nameBn', 'slug', 'orderIndex', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // 6. Upazilas Collection (Admin managed; active upazilas readable by signed-in users)
+    match /upazilas/{upazilaId} {
+      allow get: if isSignedIn() && isValidId(upazilaId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isBootstrappedAdmin() || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(upazilaId) &&
+                       incoming().keys().hasAll(['nameBn', 'slug', 'description', 'orderIndex', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['nameBn', 'slug', 'description', 'orderIndex', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidUpazila(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(upazilaId) &&
+                       isValidUpazila(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nameBn', 'slug', 'description', 'orderIndex', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(upazilaId);
+    }
+  }
+}

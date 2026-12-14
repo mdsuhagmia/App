@@ -1,0 +1,6 @@
+{
+  "name": "Jamalpur News 24",
+  "description": "জামালপুর জেলার সাতটি উপজেলার সর্বশেষ সংবাদ, ব্রেকিং নিউজ, রিপোর্টার সিস্টেম ও অ্যাডমিন ড্যাশবোর্ডসহ একটি আধুনিক বাংলা স্থানীয় সংবাদ অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

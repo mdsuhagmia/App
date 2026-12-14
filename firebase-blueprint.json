@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and role metadata for Jamalpur News 24.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name of the user." },
+        "email": { "type": "string", "description": "Verified email address (private to owner and admin)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "role": { "type": "string", "enum": ["reader", "reporter", "admin"], "description": "Role of the user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Bookmarked news article saved by a reader.",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "description": "ID of the bookmarked article." },
+        "title": { "type": "string", "description": "Cached Bengali article headline." },
+        "categoryId": { "type": "string", "description": "Category ID of the article." },
+        "upazilaId": { "type": "string", "description": "Upazila ID of the article." },
+        "imageUrl": { "type": "string", "description": "Optional thumbnail image URL or data URI." },
+        "publishedLabel": { "type": "string", "description": "Optional Bengali publication label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when bookmarked." }
+      },
+      "required": ["articleId", "title", "categoryId", "upazilaId", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator access record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Admin UID." },
+        "email": { "type": "string", "description": "Admin email address." },
+        "displayName": { "type": "string", "description": "Admin display name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when added." }
+      },
+      "required": ["userId", "email", "displayName", "createdAt"]
+    },
+    "ReporterProfile": {
+      "title": "ReporterProfile",
+      "description": "Registered local reporter profile and approval status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the reporter." },
+        "name": { "type": "string", "description": "Reporter full name in Bengali or English." },
+        "email": { "type": "string", "description": "Reporter email address." },
+        "phone": { "type": "string", "description": "Reporter contact number." },
+        "upazilaId": { "type": "string", "description": "Assigned Jamalpur upazila ID." },
+        "bio": { "type": "string", "description": "Short journalism bio." },
+        "photoUrl": { "type": "string", "description": "Optional reporter profile image." },
+        "status": { "type": "string", "enum": ["pending", "approved", "suspended"], "description": "Approval status." },
+        "articleCount": { "type": "integer", "description": "Total submitted or published articles." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of registration." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "name", "email", "phone", "upazilaId", "bio", "status", "articleCount", "createdAt", "updatedAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Bengali news article published on Jamalpur News 24.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "UID of the author or admin who created the article." },
+        "reporterName": { "type": "string", "description": "Display name of the reporter." },
+        "source": { "type": "string", "description": "News source credit." },
+        "title": { "type": "string", "description": "Bengali news headline." },
+        "summary": { "type": "string", "description": "Short Bengali lead summary." },
+        "content": { "type": "string", "description": "Full Bengali article body." },
+        "categoryId": { "type": "string", "description": "Category slug/ID." },
+        "upazilaId": { "type": "string", "description": "Upazila slug/ID." },
+        "imageUrl": { "type": "string", "description": "Optional featured image URL or compressed JPEG data URI." },
+        "videoUrl": { "type": "string", "description": "Optional video news URL." },
+        "status": { "type": "string", "enum": ["pending", "published", "unpublished", "rejected"], "description": "Publication workflow status." },
+        "breaking": { "type": "boolean", "description": "Whether the article is shown in breaking news ticker." },
+        "featured": { "type": "boolean", "description": "Whether the article is shown in featured slider." },
+        "sample": { "type": "boolean", "description": "True only when explicitly seeded as clearly labeled sample content." },
+        "viewsCount": { "type": "integer", "description": "Article view counter." },
+        "reviewNote": { "type": "string", "description": "Optional editorial review feedback from admin." },
+        "publishedAt": { "type": "string", "format": "date-time", "description": "Optional server timestamp when published." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["authorId", "reporterName", "source", "title", "summary", "content", "categoryId", "upazilaId", "status", "breaking", "featured", "sample", "viewsCount", "createdAt", "updatedAt"]
+    },
+    "NewsCategory": {
+      "title": "NewsCategory",
+      "description": "Managed news category metadata.",
+      "type": "object",
+      "properties": {
+        "nameBn": { "type": "string", "description": "Bengali category display name." },
+        "slug": { "type": "string", "description": "URL-safe category identifier." },
+        "orderIndex": { "type": "integer", "description": "Display sort index." },
+        "active": { "type": "boolean", "description": "Whether category is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of update." }
+      },
+      "required": ["nameBn", "slug", "orderIndex", "active", "createdAt", "updatedAt"]
+    },
+    "UpazilaSection": {
+      "title": "UpazilaSection",
+      "description": "Managed Jamalpur upazila section metadata.",
+      "type": "object",
+      "properties": {
+        "nameBn": { "type": "string", "description": "Bengali upazila name." },
+        "slug": { "type": "string", "description": "Upazila identifier." },
+        "description": { "type": "string", "description": "Brief Bengali description of the upazila." },
+        "orderIndex": { "type": "integer", "description": "Display order index." },
+        "active": { "type": "boolean", "description": "Whether upazila section is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of update." }
+      },
+      "required": ["nameBn", "slug", "description", "orderIndex", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner or admin."
+    },
+    "/users/{userId}/bookmarks/{articleId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User-scoped bookmarked news articles."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator registry."
+    },
+    "/reporters/{reporterId}": {
+      "schema": { "$ref": "#/entities/ReporterProfile" },
+      "description": "Local reporter registrations and approval status."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "News articles with publication workflow and breaking/featured flags."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/NewsCategory" },
+      "description": "Admin-managed Bengali news categories."
+    },
+    "/upazilas/{upazilaId}": {
+      "schema": { "$ref": "#/entities/UpazilaSection" },
+      "description": "Admin-managed seven Jamalpur upazila sections."
+    }
+  }
+}
